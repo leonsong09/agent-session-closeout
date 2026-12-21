@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.egg-info/
+.venv/
+tests/last_install_test_report.json
