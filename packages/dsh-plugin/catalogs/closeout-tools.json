@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "namespace": "agent-session-closeout-dsh",
+  "tools": [
+    {
+      "id": "worktree-closeout-scan",
+      "name": "worktree_closeout_scan",
+      "title": "Scan worktrees for closeout",
+      "titles": { "zh-CN": "扫描工作树收口状态" },
+      "description": "Read-only worktree/branch closeout scan for one local date. Runs the bundled worktree-closeout Python scanner, writes its Markdown artifact, and returns the artifact path, frontmatter summary, and optional bounded Markdown preview. Never merges, deletes, prunes, pushes, or creates branches.",
+      "executor": "worktree_closeout_scan",
+      "readOnly": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Local date in YYYY-MM-DD. Defaults to today's local date."
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["repo", "all"],
+            "description": "Scan the single repo given by repo, or all repos that have session evidence on that date."
+          },
+          "repo": {
+            "type": "string",
+            "description": "Absolute path of a Git repository. Required when scope=repo; forbidden when scope=all."
+          },
+          "output": {
+            "type": "string",
+            "description": "Optional absolute .md artifact path. Must stay under CODEX_HOME/closeout, the system temp dir, or allowedOutputRoots."
+          },
+          "include_markdown": {
+            "type": "boolean",
+            "default": false,
+            "description": "Include a bounded Markdown preview of the generated artifact in the result."
+          }
+        },
+        "required": ["scope"]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ok": { "type": "boolean" },
+          "artifactPath": { "type": "string" },
+          "summary": { "type": "object", "additionalProperties": true },
+          "stdout": { "type": "string" },
+          "markdownPreview": { "type": "string" },
+          "truncated": { "type": "boolean" },
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" }
+            },
+            "required": ["code", "message"]
+          }
+        },
+        "required": ["ok"]
+      }
+    },
+    {
+      "id": "closeout-skills-list",
+      "name": "closeout_skills_list",
+      "title": "List bundled closeout skills",
+      "titles": { "zh-CN": "列出内置收口技能" },
+      "description": "List the five bundled Agent Session Closeout skills with metadata only: name, description, entry path, invocation flags, and whether scripts/references/examples exist. Skill bodies are not injected.",
+      "executor": "closeout_skills_list",
+      "readOnly": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "entry": { "type": "string" },
+                "invocation": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "model": { "type": "boolean" },
+                    "user": { "type": "boolean" }
+                  },
+                  "required": ["model", "user"]
+                },
+                "hasScripts": { "type": "boolean" },
+                "hasReferences": { "type": "boolean" },
+                "hasExamples": { "type": "boolean" }
+              },
+              "required": ["name", "description", "entry", "invocation", "hasScripts", "hasReferences", "hasExamples"]
+            }
+          }
+        },
+        "required": ["skills"]
+      }
+    },
+    {
+      "id": "closeout-skill-read",
+      "name": "closeout_skill_read",
+      "title": "Read one bundled skill",
+      "titles": { "zh-CN": "按需读取单个内置技能" },
+      "description": "Read the SKILL.md of exactly one bundled Agent Session Closeout skill by name, on demand. Optionally list that skill's references/examples/scripts assets. Enforces a name allowlist, package containment, and a 64 KiB size limit.",
+      "executor": "closeout_skill_read",
+      "readOnly": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["session-wrap", "research-note-wrap", "worktree-closeout", "project-daily-summary", "commit-daily-summary"],
+            "description": "Bundled skill name to read."
+          },
+          "include_asset_list": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, include relative paths of references/, examples/, and scripts/ assets (metadata only)."
+          }
+        },
+        "required": ["name"]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "entry": { "type": "string" },
+          "path": { "type": "string" },
+          "content": { "type": "string" },
+          "bytes": { "type": "integer" },
+          "assets": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["name", "entry", "path", "content", "bytes"]
+      }
+    }
+  ]
+}

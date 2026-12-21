@@ -1,0 +1,65 @@
+{
+  "name": "agent-session-closeout-dsh",
+  "version": "0.1.0",
+  "description": "Thin DSH (DeepSeek Harness) plugin wrapper for the Agent Session Closeout skill kit: read-only closeout tools + lazy skill provider.",
+  "type": "module",
+  "license": "MIT",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./facet": "./lib/facet.js",
+    "./catalog": "./catalogs/closeout-tools.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "agent-session-closeout-dsh-skills": "bin/sync-dsh-skills.mjs"
+  },
+  "files": [
+    "lib",
+    "catalogs",
+    "bin",
+    "skills",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "dsh": ">=0.3.0-0 <0.4.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh": ">=0.3.0-0 <0.4.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/dsh": { "optional": true }
+  },
+  "scripts": {
+    "sync-skills": "node scripts/sync-skills.mjs",
+    "check:skills": "node scripts/sync-skills.mjs --check",
+    "pretest": "node scripts/sync-skills.mjs",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "node scripts/sync-skills.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-skills",
+    "session-closeout",
+    "worktree-closeout"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leonsong09/agent-session-closeout.git",
+    "directory": "packages/dsh-plugin"
+  },
+  "homepage": "https://github.com/leonsong09/agent-session-closeout#dsh-deepseek-harness-plugin"
+}

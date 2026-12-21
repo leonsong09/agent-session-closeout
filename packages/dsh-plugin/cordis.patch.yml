@@ -1,0 +1,12 @@
+# Agent Session Closeout thin DSH plugin (read-only tools + lazy skill provider)
+- insert:
+    - id: agent-session-closeout-dsh
+      name: agent-session-closeout-dsh
+      config:
+        enabled: true
+        registerSkills: true
+        pythonPath: ""
+        codexHome: ""
+        timeoutMs: 30000
+        maxOutputBytes: 262144
+        allowedOutputRoots: []

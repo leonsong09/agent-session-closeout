@@ -110,6 +110,26 @@ Examples:
 
 **Exit codes** (shared): `0` success / idempotent re-run; `1` I/O, permission, or post-install verification failure; `2` invalid arguments; `3` one or more unmanaged conflicts were skipped (re-run with `-Force`). PowerShell parameter-binding errors (for example `-Mode invalid`) exit `1` before the script runs; unknown skill names are validated in-script and exit `2`.
 
+### DSH (DeepSeek Harness) plugin
+
+The skill kit is the main product. For DSH 0.3+ there is an optional thin npm wrapper at
+[`packages/dsh-plugin`](packages/dsh-plugin): it exposes three **read-only** tools
+(`worktree_closeout_scan`, `closeout_skills_list`, `closeout_skill_read`) and lazily serves the five bundled
+skills through DSH's SkillProvider, without injecting skill text into prompts.
+
+```bash
+cd packages/dsh-plugin
+pnpm install --ignore-workspace
+pnpm pack
+dsh plugin --profile desktop add ./agent-session-closeout-dsh-0.1.0.tgz
+```
+
+Then add `agent-session-closeout-dsh` to `dsh.profile.bundles` in
+`~/.dsh/profiles/desktop/package.json` (or enable it in the DSH UI) and restart DSH. The package also ships a
+DSH Standard v0.15 manifest (`dsh-plugin.json`, `facets.host`, `catalogs/closeout-tools.json`) plus a Cordis
+bundle patch (`cordis.patch.yml`). See [`packages/dsh-plugin/README.md`](packages/dsh-plugin/README.md) for
+configuration, tool schemas, security boundaries and verification steps.
+
 ### Manual install
 
 Copy any `skills/<name>` directory into `~/.codex/skills/<name>` or `~/.agents/skills/<name>`. Nothing else is required — skills are self-contained.
@@ -176,6 +196,7 @@ python -X utf8 ~/.codex/skills/worktree-closeout/scripts/scan_closeout.py \
 ├── install.sh                  # POSIX installer (macOS, Linux, Git Bash, WSL)
 ├── install.ps1                 # Windows PowerShell installer
 ├── skills/                     # the five skills, self-contained
+├── packages/dsh-plugin/        # optional thin DSH plugin wrapper (npm package)
 ├── tests/test_install.py       # sandboxed install tests (isolated HOME/USERPROFILE)
 ├── scripts/generate_demo_gif.py
 ├── docs/demo.gif

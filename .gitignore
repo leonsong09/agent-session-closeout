@@ -4,3 +4,6 @@ __pycache__/
 *.egg-info/
 .venv/
 tests/last_install_test_report.json
+packages/dsh-plugin/skills/
+packages/dsh-plugin/LICENSE
+*.tgz

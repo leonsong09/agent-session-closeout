@@ -1,0 +1,184 @@
+{
+  "$schema": "https://raw.githubusercontent.com/T-Auto/dsh-std/8a15541117cb3c13ddb8f2468308691b6051d162/packages/manifest/schema/dsh-plugin-0.15.schema.json",
+  "manifestVersion": "0.15",
+  "id": "leonsong09.agent-session-closeout",
+  "name": "agent-session-closeout-dsh",
+  "version": "0.1.0",
+  "license": "MIT",
+  "facets": {
+    "host": {
+      "entry": "lib/facet.js",
+      "apiVersion": "v1alpha1"
+    }
+  },
+  "requires": {
+    "contracts": [
+      {
+        "apiVersion": "tools.dsh/v1alpha1",
+        "kind": "Tool"
+      },
+      {
+        "apiVersion": "skills.dsh/v1alpha1",
+        "kind": "Skill",
+        "optional": true
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "name": "agent-session-closeout.process.python",
+      "scope": "process",
+      "reason": "Run the bundled read-only Python worktree scanner as a child process."
+    },
+    {
+      "name": "agent-session-closeout.fs.read",
+      "scope": "filesystem-read",
+      "reason": "Read bundled SKILL.md files and the generated closeout artifact."
+    }
+  ],
+  "contributes": {
+    "x-dsh-std.tools": [
+      {
+        "id": "agent-session-closeout.worktree-closeout-scan",
+        "apiVersion": "tools.dsh/v1alpha1",
+        "kind": "Tool",
+        "name": "worktree_closeout_scan",
+        "spec": {
+          "title": "Scan worktrees for closeout",
+          "titles": {
+            "zh-CN": "扫描工作树收口状态"
+          },
+          "description": "Read-only worktree/branch closeout scan for one local date. Runs the bundled worktree-closeout Python scanner, writes its Markdown artifact, and returns the artifact path, frontmatter summary, and optional bounded Markdown preview. Never merges, deletes, prunes, pushes, or creates branches."
+        }
+      },
+      {
+        "id": "agent-session-closeout.closeout-skills-list",
+        "apiVersion": "tools.dsh/v1alpha1",
+        "kind": "Tool",
+        "name": "closeout_skills_list",
+        "spec": {
+          "title": "List bundled closeout skills",
+          "titles": {
+            "zh-CN": "列出内置收口技能"
+          },
+          "description": "List the five bundled Agent Session Closeout skills with metadata only: name, description, entry path, invocation flags, and whether scripts/references/examples exist. Skill bodies are not injected."
+        }
+      },
+      {
+        "id": "agent-session-closeout.closeout-skill-read",
+        "apiVersion": "tools.dsh/v1alpha1",
+        "kind": "Tool",
+        "name": "closeout_skill_read",
+        "spec": {
+          "title": "Read one bundled skill",
+          "titles": {
+            "zh-CN": "按需读取单个内置技能"
+          },
+          "description": "Read the SKILL.md of exactly one bundled Agent Session Closeout skill by name, on demand. Optionally list that skill's references/examples/scripts assets. Enforces a name allowlist, package containment, and a 64 KiB size limit."
+        }
+      }
+    ],
+    "x-dsh-std.skills": [
+      {
+        "id": "agent-session-closeout.session-wrap",
+        "apiVersion": "skills.dsh/v1alpha1",
+        "kind": "Skill",
+        "name": "session-wrap",
+        "spec": {
+          "description": "Use when the user wants to wrap up the current coding session, summarize the current session before ending work, document learnings, decide what to commit, or says 总结会话, 会话总结, 收尾, 会话收尾, 结束会话, 总结本次会话.",
+          "entry": "skills/session-wrap/SKILL.md",
+          "invocation": {
+            "model": true,
+            "user": true
+          }
+        }
+      },
+      {
+        "id": "agent-session-closeout.research-note-wrap",
+        "apiVersion": "skills.dsh/v1alpha1",
+        "kind": "Skill",
+        "name": "research-note-wrap",
+        "spec": {
+          "description": "Use when the user wants to summarize research or analysis into a readable Obsidian markdown note, such as 总结调研, 输出结论, 总结分析, 输出笔记, 调研纪要, 分析纪要, 会话结论, or when asking to summarize today's sessions about a topic. Use for current-session summaries by default, and for cross-session topic summaries when the user mentions 今天会话 or gives a topic scope.",
+          "entry": "skills/research-note-wrap/SKILL.md",
+          "invocation": {
+            "model": true,
+            "user": true
+          }
+        }
+      },
+      {
+        "id": "agent-session-closeout.worktree-closeout",
+        "apiVersion": "skills.dsh/v1alpha1",
+        "kind": "Skill",
+        "name": "worktree-closeout",
+        "spec": {
+          "description": "Use when the user asks for worktree closeout, branch closeout, parallel closeout, worktree janitor, 工作树收口, 分支收口, or 并行收口, especially when work spans multiple Codex sessions and you need a date-based scan of open worktrees, closeout status, suggested merge/prune order, and prompt-ready handoff instructions.",
+          "entry": "skills/worktree-closeout/SKILL.md",
+          "invocation": {
+            "model": true,
+            "user": true
+          }
+        }
+      },
+      {
+        "id": "agent-session-closeout.project-daily-summary",
+        "apiVersion": "skills.dsh/v1alpha1",
+        "kind": "Skill",
+        "name": "project-daily-summary",
+        "spec": {
+          "description": "Use when the user wants a same-day Codex work summary grouped by project folder or repository, combining today's Codex sessions, extracted plans, completed items, commits, and uncommitted changes, or says 项目日报, 日报, 今日工作总结, 按项目总结今天, 总结今天所有 Codex 会话, 总结今天会话+提交+未提交改动.",
+          "entry": "skills/project-daily-summary/SKILL.md",
+          "invocation": {
+            "model": true,
+            "user": true
+          }
+        }
+      },
+      {
+        "id": "agent-session-closeout.commit-daily-summary",
+        "apiVersion": "skills.dsh/v1alpha1",
+        "kind": "Skill",
+        "name": "commit-daily-summary",
+        "spec": {
+          "description": "Use when the user wants a same-day summary of git commits or a commit-based daily report, asks what they did today, or says 总结我今天做了什么, 总结我的提交, 提交总结, 今天提交总结, 日报.",
+          "entry": "skills/commit-daily-summary/SKILL.md",
+          "invocation": {
+            "model": true,
+            "user": true
+          }
+        }
+      }
+    ],
+    "x-display": [
+      {
+        "id": "agent-session-closeout",
+        "name": "Agent Session Closeout",
+        "description": "Read-only session closeout tools and bundled skills."
+      }
+    ],
+    "x-tool-namespaces": [
+      {
+        "id": "agent-session-closeout",
+        "namespace": "agent-session-closeout-dsh",
+        "tools": [
+          "worktree_closeout_scan",
+          "closeout_skills_list",
+          "closeout_skill_read"
+        ]
+      }
+    ],
+    "x-components": [
+      {
+        "id": "agent-session-closeout-dsh",
+        "name": "agent-session-closeout-dsh",
+        "tools": [
+          "worktree_closeout_scan",
+          "closeout_skills_list",
+          "closeout_skill_read"
+        ]
+      }
+    ]
+  },
+  "subscriptions": []
+}
