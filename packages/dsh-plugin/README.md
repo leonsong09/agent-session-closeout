@@ -80,6 +80,6 @@ Tests, scripts and temporary artifacts are excluded via `package.json#files`.
 
 ## Rollback
 
-Quit DSH Desktop, restore `D:\Tools\dsh\profiles\desktop\package.json` from your backup (or remove
+Quit DSH Desktop, restore `$DSH_HOME/profiles/desktop/package.json` from your backup (or remove
 `agent-session-closeout-dsh` from `dependencies` and `dsh.profile.bundles`), then run
 `dsh plugin --profile desktop remove agent-session-closeout-dsh`.

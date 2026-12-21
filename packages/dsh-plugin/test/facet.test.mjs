@@ -31,8 +31,10 @@ test("host facet publishes read-only tools and null-handler skills", async () =>
   assert.equal(skills.length, 5);
   for (const s of skills) assert.equal(s.handler, null);
   assert.equal(m.published.every((p) => Object.keys(p.ref).sort().join(",") === "apiVersion,kind"), true);
-  assert.equal(facet.snapshot().active, true);
-  assert.deepEqual(facet.snapshot().tools, tools.map((p) => p.name));
+  const snap = facet.snapshot();
+  assert.equal(snap.state, "active");
+  assert.equal(snap.extensions.length, 8);
+  assert.deepEqual(snap.extensions.filter((e) => e.kind === "Tool").map((e) => e.name), tools.map((p) => p.name));
 
   const listTool = tools.find((p) => p.name === "closeout_skills_list");
   const def = listTool.handler.resolve();
@@ -57,7 +59,7 @@ test("host facet publishes read-only tools and null-handler skills", async () =>
 
   m.disposeScope();
   assert.equal(m.removed(), 8);
-  assert.equal(facet.snapshot().active, false);
+  assert.equal(facet.snapshot().state, "degraded");
   await facet.deactivate();
   assert.equal(m.removed(), 8, "deactivate must be idempotent");
 });
@@ -76,6 +78,6 @@ test("host facet honours missing skill agreement and disabled config", async () 
   assert.equal(typeof out, "function");
   out();
   assert.equal(disabled.published.length, 0);
-  assert.equal(f2.snapshot().active, false);
+  assert.equal(f2.snapshot().state, "degraded");
   await f2.deactivate();
 });

@@ -5,7 +5,6 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { SKILL_NAMES, skillsRoot } from "../lib/paths.js";
 
 const args = process.argv.slice(2);
@@ -19,18 +18,15 @@ const srcRoot = skillsRoot();
 let done = 0;
 let skipped = 0;
 
-function owned(dst) {
-  try {
-    return fs.statSync(path.join(dst, MARKER)).isFile();
-  } catch {
-    return false;
-  }
+function owned(dst, src) {
+  try { if (fs.statSync(path.join(dst, MARKER)).isFile()) return true; } catch {}
+  try { return fs.realpathSync(dst) === fs.realpathSync(src); } catch { return false; }
 }
 
 function removeOwned(dst) {
-  const st = fs.lstatSync(dst);
-  if (st.isSymbolicLink()) fs.unlinkSync(dst);
-  else fs.rmSync(dst, { recursive: true, force: true });
+  try { fs.unlinkSync(dst); return; } catch (e) {}
+  try { fs.rmdirSync(dst); return; } catch (e) {}
+  fs.rmSync(dst, { recursive: true, force: true });
 }
 
 for (const name of SKILL_NAMES) {
@@ -38,7 +34,7 @@ for (const name of SKILL_NAMES) {
   const dst = path.join(destRoot, name);
   const exists = fs.existsSync(dst) || (() => { try { return fs.lstatSync(dst).isSymbolicLink(); } catch { return false; } })();
   if (UNINSTALL) {
-    if (exists && owned(dst)) {
+    if (exists && owned(dst, src)) {
       if (!DRY) removeOwned(dst);
       console.log(`${DRY ? "WOULD-REMOVE" : "REMOVED"} ${dst}`);
       done++;
@@ -48,7 +44,7 @@ for (const name of SKILL_NAMES) {
     }
     continue;
   }
-  if (exists && !owned(dst)) {
+  if (exists && !owned(dst, src)) {
     console.log(`SKIPPED (unmanaged; remove it or use a manual move) ${dst}`);
     skipped++;
     continue;

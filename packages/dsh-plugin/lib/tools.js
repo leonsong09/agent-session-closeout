@@ -31,7 +31,7 @@ export const TOOL_EXECUTORS = Object.freeze({
   closeout_skills_list: async (args) => {
     const bad = assertKeys(args, []);
     if (bad) return bad;
-    return { ok: true, data: { skills: listSkills() } };
+    return { ok: true, data: { ok: true, skills: listSkills() } };
   },
   closeout_skill_read: async (args) => {
     const bad = assertKeys(args, ["name", "include_asset_list"]);
@@ -44,7 +44,7 @@ export const TOOL_EXECUTORS = Object.freeze({
     }
     try {
       const data = readSkillDoc(args.name, { include_asset_list: args.include_asset_list === true });
-      return { ok: true, data };
+      return { ok: true, data: { ok: true, ...data } };
     } catch (e) {
       const message = e && e.message ? e.message : String(e);
       return err(message.startsWith("unknown skill:") ? "SKILL_NOT_FOUND" : "SKILL_READ_FAILED", message);

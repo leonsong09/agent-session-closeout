@@ -64,7 +64,11 @@ export function createFacet() {
   }
 
   function snapshot() {
-    return { active: state.active, tools: [...state.tools], skills: [...state.skills] };
+    const extensions = [
+      ...state.tools.map((name) => ({ apiVersion: TOOL_API.apiVersion, kind: "Tool", name, status: { state: "available" } })),
+      ...state.skills.map((name) => ({ apiVersion: SKILL_API.apiVersion, kind: "Skill", name, status: { state: "available" } })),
+    ];
+    return { state: state.active ? "active" : "degraded", extensions };
   }
 
   return { activate, deactivate, snapshot };

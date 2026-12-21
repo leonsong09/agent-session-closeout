@@ -42,7 +42,8 @@ test("manifest v0.15 core fields and facets.host", () => {
     assert.ok(allowed.has(key) || key.startsWith("x-"), `unexpected manifest key: ${key}`);
   }
   const contracts = manifest.requires.contracts;
-  assert.ok(contracts.some((c) => c.apiVersion === "tools.dsh/v1alpha1" && c.kind === "Tool"));
+  assert.equal(contracts.some((c) => c.apiVersion === "tools.dsh/v1alpha1"), false);
+  assert.ok(contracts.some((c) => c.apiVersion === "skills.dsh/v1alpha1" && c.kind === "Skill" && c.optional === true));
   for (const c of contracts) {
     assert.match(c.apiVersion, API_RE);
     assert.match(c.kind, KIND_RE);

@@ -99,14 +99,19 @@ function validateRepo(repo) {
   }
 }
 
-function realOrResolved(p) {
-  try {
-    return realpath(p);
-  } catch {
-    return path.resolve(p);
-  }
+function withinRoot(root, target) {
+  let r = root;
+  let t = target;
+  if (process.platform === "win32") { r = r.toLowerCase(); t = t.toLowerCase(); }
+  const rel = path.relative(r, t);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
-
+function hasGitSegment(p) {
+  return p.split(path.sep).some((seg) => seg.replace(/[. ]+$/, "").toLowerCase() === ".git");
+}
+function realOrResolved(p) {
+  try { return realpath(p); } catch { return path.resolve(p); }
+}
 function validateOutput(output, config) {
   if (typeof output !== "string" || output.trim() === "" || output.includes("\u0000")) {
     throw new ScanError("INVALID_ARGUMENT", "output must be a non-empty absolute .md path without NUL bytes");
@@ -116,22 +121,23 @@ function validateOutput(output, config) {
     throw new ScanError("INVALID_ARGUMENT", `output must end with .md: ${output}`);
   }
   const resolved = path.resolve(output);
-  if (resolved.split(path.sep).includes(".git")) {
+  if (hasGitSegment(resolved)) {
     throw new ScanError("OUTPUT_PATH_DENIED", `output must not be inside .git: ${output}`);
+  }
+  let st = null;
+  try { st = fs.lstatSync(resolved); }
+  catch (e) { if (e.code !== "ENOENT") throw new ScanError("OUTPUT_PATH_DENIED", `cannot stat output: ${output}`); }
+  if (st && st.isSymbolicLink()) {
+    throw new ScanError("OUTPUT_PATH_DENIED", `output must not be a symbolic link: ${output}`);
   }
   const roots = [defaultScanDir(config), os.tmpdir(), ...config.allowedOutputRoots].map(realOrResolved);
   let anc = path.dirname(resolved);
-  while (!fs.existsSync(anc)) {
-    const up = path.dirname(anc);
-    if (up === anc) break;
-    anc = up;
-  }
-  const ancestorReal = realpath(anc);
-  const under = (root, p) => p === root || p.startsWith(root + path.sep);
-  if (fs.existsSync(resolved) && !roots.some((r) => under(r, realpath(resolved)))) {
-    throw new ScanError("OUTPUT_PATH_DENIED", `existing output path escapes allowed roots: ${output}`);
-  }
-  if (!roots.some((r) => under(r, ancestorReal))) {
+  while (anc !== path.dirname(anc) && !fs.existsSync(anc)) anc = path.dirname(anc);
+  const ancestorReal = realOrResolved(anc);
+  const projected = path.join(ancestorReal, path.relative(anc, resolved));
+  const targetReal = st ? realOrResolved(resolved) : projected;
+  if (hasGitSegment(targetReal)) throw new ScanError("OUTPUT_PATH_DENIED", `output must not be inside .git: ${output}`);
+  if (!roots.some((r) => withinRoot(r, targetReal))) {
     throw new ScanError(
       "OUTPUT_PATH_DENIED",
       `output must stay under ${defaultScanDir(config)}, the system temp dir, or config.allowedOutputRoots: ${output}`,

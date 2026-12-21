@@ -120,3 +120,50 @@ test("Cordis registration and dsh-std executable definitions expose all tools", 
   assert.equal(res.content[0].type, "text");
   assert.match(res.content[0].text, /session-wrap/);
 });
+
+test("output validation handles first-run CODEX_HOME outside tmpdir and rejects .GIT", async (t) => {
+  const root = fs.mkdtempSync(path.join(process.cwd(), ".asc-nontmp-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const repo = path.join(root, "repo");
+  fs.mkdirSync(repo);
+  git(repo, "init", "-b", "main");
+  git(repo, "config", "user.name", "t");
+  git(repo, "config", "user.email", "t@e");
+  fs.writeFileSync(path.join(repo, "a.txt"), "x\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-m", "init");
+  const codexHome = path.join(root, "codex-not-yet");
+  const config = normalizeConfig({ codexHome });
+  const out = path.join(codexHome, "closeout", "2026-12-22", "custom.md");
+  const r = await runTool("worktree_closeout_scan", { scope: "repo", repo, output: out }, config);
+  assert.equal(r.ok, true, r.text);
+  assert.equal(r.data.artifactPath, out);
+  assert.ok(fs.existsSync(out));
+
+  const gitDirOut = path.join(root, ".GIT", "x.md");
+  const bad = await runTool("worktree_closeout_scan", { scope: "repo", repo, output: gitDirOut }, config);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.data.error.code, "OUTPUT_PATH_DENIED");
+});
+
+test("dangling output symlink is rejected when the platform allows creating one", async (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "asc-link-out-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const link = path.join(base, "dangling.md");
+  const outside = path.join(os.homedir(), ".agent-session-closeout-dangling-test.md");
+  try { fs.symlinkSync(outside, link, "file"); }
+  catch (e) { t.skip(`symlink privilege unavailable: ${e.code}`); return; }
+  const repo = path.join(base, "repo");
+  fs.mkdirSync(repo);
+  git(repo, "init", "-b", "main");
+  git(repo, "config", "user.name", "t");
+  git(repo, "config", "user.email", "t@e");
+  fs.writeFileSync(path.join(repo, "a.txt"), "x\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-m", "init");
+  const config = normalizeConfig({ codexHome: path.join(base, "codex") });
+  const r = await runTool("worktree_closeout_scan", { scope: "repo", repo, output: link }, config);
+  assert.equal(r.ok, false);
+  assert.equal(r.data.error.code, "OUTPUT_PATH_DENIED");
+  assert.equal(fs.existsSync(outside), false);
+});

@@ -26,18 +26,20 @@ export function apply(ctx, rawConfig = {}) {
     warn("tools registration failed", e);
   }
 
-  const skillDisposers = [];
   if (config.registerSkills && typeof ctx.inject === "function") {
     try {
       ctx.inject(["skills"], (skillCtx) => {
         try {
           const dispose = installSkillProvider(skillCtx?.skills);
-          if (typeof dispose === "function") {
-            if (typeof skillCtx.effect === "function") skillCtx.effect(() => dispose());
-            else skillDisposers.push(dispose);
-          } else {
+          if (typeof dispose !== "function") {
             warn("skills service has no registerProvider; skill tools remain available", null);
+            return;
           }
+          // Cordis effect(setup) runs setup() immediately and treats its return
+          // value as the disposer; pass a function that RETURNS the disposer.
+          if (typeof skillCtx.effect === "function") skillCtx.effect(() => dispose);
+          else if (typeof skillCtx.on === "function") skillCtx.on("dispose", dispose);
+          else if (typeof ctx.on === "function") ctx.on("dispose", dispose);
         } catch (e) {
           warn("skills provider registration failed", e);
         }
@@ -47,10 +49,9 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
-  const all = [...toolDisposers, ...skillDisposers];
   if (typeof ctx.effect === "function") {
-    for (const dispose of all) ctx.effect(() => dispose);
+    for (const dispose of toolDisposers) ctx.effect(() => dispose);
   } else if (typeof ctx.on === "function") {
-    for (const dispose of all) ctx.on("dispose", dispose);
+    for (const dispose of toolDisposers) ctx.on("dispose", dispose);
   }
 }

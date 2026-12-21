@@ -14,10 +14,6 @@
   "requires": {
     "contracts": [
       {
-        "apiVersion": "tools.dsh/v1alpha1",
-        "kind": "Tool"
-      },
-      {
         "apiVersion": "skills.dsh/v1alpha1",
         "kind": "Skill",
         "optional": true
@@ -34,6 +30,11 @@
       "name": "agent-session-closeout.fs.read",
       "scope": "filesystem-read",
       "reason": "Read bundled SKILL.md files and the generated closeout artifact."
+    },
+    {
+      "name": "agent-session-closeout.fs.write",
+      "scope": "closeout-artifact",
+      "reason": "Write the read-only scan's Markdown closeout artifact under CODEX_HOME/closeout or an explicitly allowed output root."
     }
   ],
   "contributes": {
