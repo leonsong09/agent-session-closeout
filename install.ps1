@@ -134,7 +134,11 @@ function Remove-PathSafe {
     if ($null -eq $item) { return }
     if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
         # Remove the link/junction itself, never the target contents.
-        [System.IO.Directory]::Delete($Path, $false)
+        if ($item.Attributes -band [System.IO.FileAttributes]::Directory) {
+            [System.IO.Directory]::Delete($Path, $false)
+        } else {
+            [System.IO.File]::Delete($Path)
+        }
     } else {
         Remove-Item -LiteralPath $Path -Recurse -Force
     }
@@ -192,18 +196,25 @@ foreach ($dest in $DestDirs) {
         $src = Join-Path $SkillsDir $name
         $dst = Join-Path $dest $name
         $status = ""
-        $exists = Test-Path -LiteralPath $dst
+        $exists = $null -ne (Get-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue)
 
         if ($Uninstall) {
             if ($exists) {
                 if (Test-Owned -Dest $dst -Name $name) {
                     if ($DryRun) { $status = "WOULD-REMOVE" }
-                    else { Remove-PathSafe -Path $dst; $status = "REMOVED"; $removed++ }
+                    else { Remove-PathSafe -Path $dst; $status = "REMOVED" }
                 } else {
-                    $status = "SKIPPED (unmanaged)"; $skipped++
+                    $status = "SKIPPED (unmanaged)"
                 }
             } else {
                 $status = "ABSENT"
+            }
+            if (-not $DryRun) {
+                switch -Wildcard ($status) {
+                    "REMOVED"  { $removed++ }
+                    "SKIPPED*" { $skipped++ }
+                    "FAILED*"  { $failed++ }
+                }
             }
             $rows.Add([pscustomobject]@{ Skill = $name; Target = $dest; Mode = $Mode; Status = $status })
             continue
@@ -215,35 +226,46 @@ foreach ($dest in $DestDirs) {
                 $item = Get-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue
                 if ($null -ne $item -and ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) { $isLink = $true }
                 if ($Mode -eq "link" -and $isLink) {
-                    $status = "UP-TO-DATE"; $uptodate++
+                    $status = "UP-TO-DATE"
                 } elseif ($DryRun) {
                     $status = "WOULD-UPDATE"
                 } else {
                     Remove-PathSafe -Path $dst
                     if ($Mode -eq "link") { Link-Skill -Source $src -Dest $dst } else { Copy-Skill -Source $src -Dest $dst }
-                    $status = "UPDATED"; $updated++
+                    $status = "UPDATED"
                 }
             } elseif ($Force) {
                 if ($DryRun) { $status = "WOULD-REPLACE" }
                 else {
                     Remove-PathSafe -Path $dst
                     if ($Mode -eq "link") { Link-Skill -Source $src -Dest $dst } else { Copy-Skill -Source $src -Dest $dst }
-                    $status = "REPLACED"; $updated++
+                    $status = "REPLACED"
                 }
             } else {
-                $status = "SKIPPED (unmanaged; use -Force)"; $skipped++
+                $status = "SKIPPED (unmanaged; use -Force)"
             }
         } else {
             if ($DryRun) { $status = "WOULD-INSTALL" }
             else {
                 if ($Mode -eq "link") { Link-Skill -Source $src -Dest $dst } else { Copy-Skill -Source $src -Dest $dst }
-                $status = "INSTALLED"; $installed++
+                $status = "INSTALLED"
             }
         }
 
-        if (-not $DryRun -and -not $Uninstall -and -not $status.StartsWith("SKIPPED")) {
+        if (-not $DryRun -and -not $Uninstall -and -not $status.StartsWith("SKIPPED") -and -not $status.StartsWith("FAILED")) {
             if (-not (Test-SkillInstalled -Dest $dst -Name $name)) {
-                $status = "FAILED (verify)"; $failed++
+                $status = "FAILED (verify)"
+            }
+        }
+        if (-not $DryRun) {
+            switch -Wildcard ($status) {
+                "INSTALLED" { $installed++ }
+                "UPDATED"   { $updated++ }
+                "REPLACED"  { $updated++ }
+                "UP-TO-DATE" { $uptodate++ }
+                "REMOVED"   { $removed++ }
+                "SKIPPED*"  { $skipped++ }
+                "FAILED*"   { $failed++ }
             }
         }
         $rows.Add([pscustomobject]@{ Skill = $name; Target = $dest; Mode = $Mode; Status = $status })

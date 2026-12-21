@@ -108,7 +108,7 @@ Examples:
 .\install.ps1 -Uninstall
 ```
 
-**Exit codes** (shared): `0` success / idempotent re-run; `1` I/O, permission, or post-install verification failure; `2` invalid arguments; `3` one or more unmanaged conflicts were skipped (re-run with `--force`).
+**Exit codes** (shared): `0` success / idempotent re-run; `1` I/O, permission, or post-install verification failure; `2` invalid arguments; `3` one or more unmanaged conflicts were skipped (re-run with `-Force`). PowerShell parameter-binding errors (for example `-Mode invalid`) exit `1` before the script runs; unknown skill names are validated in-script and exit `2`.
 
 ### Manual install
 

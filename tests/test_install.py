@@ -129,11 +129,27 @@ def run_common_suite(kind: str) -> None:
             record(f"{label}: --link re-run is up-to-date", r2.returncode == 0 and "UP-TO-DATE" in r2.stdout,
                    f"rc={r2.returncode}")
 
-        # 7. uninstall removes only owned skills
+        # 6b. uninstalling a linked/junction skill removes only the link, never the source
+        if linked_ok:
+            source_skill = REPO_ROOT / "skills" / "research-note-wrap" / "SKILL.md"
+            before = source_skill.stat().st_size
+            r = run_shell(kind, ["--target", str(linkdir), "--skills", "research-note-wrap", "--uninstall"], tmp)
+            ok = (r.returncode == 0 and not (linkdir / "research-note-wrap").exists()
+                  and source_skill.is_file() and source_skill.stat().st_size == before)
+            record(f"{label}: --uninstall removes link/junction and keeps source intact", ok,
+                   f"rc={r.returncode} link_exists={(linkdir / 'research-note-wrap').exists()} source_bytes={source_skill.stat().st_size if source_skill.exists() else 'MISSING'}")
+
+        # 7. uninstall removes owned skills only; an unmanaged skill is preserved and yields exit 3
+        m = tmp / ".codex" / "skills" / "commit-daily-summary" / ".agent-session-closeout-managed"
+        if m.exists():
+            m.unlink()
         r = run_shell(kind, ["--uninstall"], tmp)
         left = skill_dirs(tmp / ".codex" / "skills") + skill_dirs(tmp / ".agents" / "skills")
-        ok = r.returncode == 0 and not left
-        record(f"{label}: --uninstall removes owned skills only", ok, f"rc={r.returncode} left={sorted(p.name for p in left)}")
+        left_names = sorted(p.name for p in left)
+        ok = (r.returncode == 3 and left_names == ["commit-daily-summary"]
+              and (tmp / ".codex" / "skills" / "commit-daily-summary" / "SKILL.md").is_file())
+        record(f"{label}: --uninstall removes owned, preserves unmanaged, exit 3", ok,
+               f"rc={r.returncode} left={left_names}")
 
         # 8. invalid skill name -> exit 2
         r = run_shell(kind, ["--skills", "does-not-exist"], tmp)

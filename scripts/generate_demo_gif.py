@@ -125,7 +125,7 @@ def main() -> int:
     frames += scene_title()
     frames += typed("bash — install", [
         ("cmd", "$ git clone https://github.com/leonsong09/agent-session-closeout.git"),
-        ("cmd", "$ cd agent-session-closeout && ./install.sh"),
+        ("cmd", "$ cd agent-session-closeout && ./install.sh --target codex"),
         ("blank", ""),
         ("dim", "SKILL                    TARGET              MODE   STATUS"),
         ("dim", "--------------------------------------------------------------------------"),
@@ -142,9 +142,6 @@ def main() -> int:
         ("blank", ""),
         ("ok", "Wrote closeout artifact:"),
         ("ok", "  ~/.codex/closeout/2026-12-22/agent-session-closeout-worktree-closeout.md"),
-        ("blank", ""),
-        ("out", "safe_prune: 0   ready_to_merge: 0   blocked: 1   orphaned: 0"),
-        ("warn", "No auto-merge, no auto-delete, no auto-push, no auto-prune."),
     ], hold_ms=2000)
     frames += typed("closeout artifact", [
         ("h", "# Worktree Closeout"),

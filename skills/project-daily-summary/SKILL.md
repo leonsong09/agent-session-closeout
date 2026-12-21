@@ -15,7 +15,7 @@ Always summarize by **project** and then by **major workstream**.
 
 ## Source Priority
 
-1. `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`
+1. `${CODEX_HOME:-~/.codex}/sessions/YYYY/MM/DD/rollout-*.jsonl`
 2. `~/.codex/history.jsonl`
 3. `<project>/.specstory/history/` if it exists
 4. `git log`, `git status --short`, `git diff --stat`
@@ -25,7 +25,7 @@ Always summarize by **project** and then by **major workstream**.
 In this Codex environment, session transcripts are primarily stored under:
 
 ```text
-~/.codex/sessions/YYYY/MM/DD/
+${CODEX_HOME:-~/.codex}/sessions/YYYY/MM/DD/
 ```
 
 Do **not** assume each project stores its own sessions under `<project>/.codex/sessions/`.
@@ -55,7 +55,7 @@ Use the local machine date, not UTC.
 Build the session directory path:
 
 ```text
-~/.codex/sessions/YYYY/MM/DD/
+${CODEX_HOME:-~/.codex}/sessions/YYYY/MM/DD/
 ```
 
 If the directory does not exist, report that no Codex sessions were found for today and stop.

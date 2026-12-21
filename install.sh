@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO_SLUG="leonsong09/agent-session-closeout"
 MARKER=".agent-session-closeout-managed"
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 SKILLS_DIR="$SCRIPT_DIR/skills"
 
 TARGET="both"
@@ -82,6 +82,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+[ -n "$TARGET" ] || die_usage "--target must not be empty"
+[ -n "$SKILL_FILTER" ] || die_usage "--skills must not be empty"
 [ -d "$SKILLS_DIR" ] || { printf 'ERROR: skills directory not found: %s\n' "$SKILLS_DIR" >&2; exit 1; }
 
 # ---- discover skills --------------------------------------------------------
@@ -107,6 +109,7 @@ else
       [ "$known" = "$name" ] && found=1
     done
     [ "$found" -eq 1 ] || die_usage "unknown skill: $name (available: $(printf '%s' "$ALL_SKILLS" | tr ' ' ','))"
+    case " $SELECTED " in *" $name "*) continue ;; esac
     SELECTED="$SELECTED $name"
   done <<< "$(printf '%s' "$SKILL_FILTER" | tr ',' '\n')"
   SELECTED="${SELECTED# }"
@@ -148,12 +151,19 @@ is_junction_safe() {
 
 remove_path() {
   if [ -L "$1" ] || [ -f "$1" ]; then rm -f -- "$1"; return 0; fi
-  if [ -d "$1" ] && ! is_junction_safe "$1"; then rm -rf -- "$1"; return 0; fi
-  # Directory symlink/junction pointing into the repo: remove the link, never the target.
-  if command -v cygpath >/dev/null 2>&1 && command -v cmd >/dev/null 2>&1; then
-    MSYS_NO_PATHCONV=1 cmd /c rmdir "$(cygpath -w -- "$1")" >/dev/null 2>&1 && return 0 || true
+  if [ -d "$1" ] && is_junction_safe "$1"; then
+    # Directory symlink/junction that resolves into the bundled skills dir:
+    # remove only the link. NEVER fall back to rm -rf (it could delete the target).
+    if command -v cygpath >/dev/null 2>&1 && command -v cmd >/dev/null 2>&1; then
+      if MSYS_NO_PATHCONV=1 cmd /c rmdir "$(cygpath -w -- "$1")" >/dev/null 2>&1; then return 0; fi
+    elif rmdir -- "$1" 2>/dev/null; then
+      return 0
+    fi
+    printf 'ERROR: refusing to recursively delete link %s (resolves into %s)\n' "$1" "$SKILLS_DIR" >&2
+    return 1
   fi
   rm -rf -- "$1"
+  return 0
 }
 
 copy_skill() {
@@ -171,7 +181,7 @@ link_skill() {
   mkdir -p -- "$(dirname -- "$dst")"
   if ln -s -- "$src" "$dst" 2>/dev/null && [ -L "$dst" ]; then return 0; fi
   # MSYS/Git Bash without symlink privilege silently copies; replace with a junction.
-  if [ -e "$dst" ] && [ ! -L "$dst" ]; then rm -rf -- "$dst"; fi
+  if [ -e "$dst" ] && [ ! -L "$dst" ] && ! is_junction_safe "$dst"; then rm -rf -- "$dst"; fi
   if command -v cygpath >/dev/null 2>&1 && command -v cmd >/dev/null 2>&1; then
     MSYS_NO_PATHCONV=1 cmd /c mklink /J "$(cygpath -w -- "$dst")" "$(cygpath -w -- "$src")" >/dev/null 2>&1 || true
   fi
@@ -185,6 +195,12 @@ verify_skill() {
     [ -s "$dst/scripts/scan_closeout.py" ] || return 1
   fi
   return 0
+}
+
+install_one() {
+  if [ "$MODE" = "link" ]; then link_skill "$1" "$2" || return 1
+  else copy_skill "$1" "$2" || return 1
+  fi
 }
 
 # ---- main -------------------------------------------------------------------
@@ -206,49 +222,66 @@ while IFS= read -r dest; do
       if [ -e "$dst" ] || [ -L "$dst" ]; then
         if is_owned "$dst" "$name"; then
           if [ "$DRY_RUN" -eq 1 ]; then status="WOULD-REMOVE"
-          else remove_path "$dst"; status="REMOVED"; removed=$((removed+1)); fi
+          elif remove_path "$dst"; then status="REMOVED"
+          else status="FAILED (remove)"; fi
         else
-          status="SKIPPED (unmanaged)"; skipped=$((skipped+1))
+          status="SKIPPED (unmanaged)"
         fi
       else
         status="ABSENT"
       fi
       rows="$rows$name|$dest|$MODE|$status
 "
+      if [ "$DRY_RUN" -eq 0 ]; then
+        case "$status" in
+          REMOVED) removed=$((removed+1)) ;;
+          SKIPPED*) skipped=$((skipped+1)) ;;
+          FAILED*) failed=$((failed+1)) ;;
+        esac
+      fi
       continue
     fi
 
     if [ -e "$dst" ] || [ -L "$dst" ]; then
       if is_owned "$dst" "$name"; then
         if [ "$MODE" = "link" ] && { [ -L "$dst" ] || is_junction_safe "$dst"; }; then
-          status="UP-TO-DATE"; uptodate=$((uptodate+1))
+          status="UP-TO-DATE"
         elif [ "$DRY_RUN" -eq 1 ]; then
           status="WOULD-UPDATE"
         else
-          remove_path "$dst"
-          if [ "$MODE" = "link" ]; then link_skill "$src" "$dst"; else copy_skill "$src" "$dst"; fi
-          status="UPDATED"; updated=$((updated+1))
+          if remove_path "$dst" && install_one "$src" "$dst"; then status="UPDATED"
+          else status="FAILED (install)"; fi
         fi
       elif [ "$FORCE" -eq 1 ]; then
         if [ "$DRY_RUN" -eq 1 ]; then status="WOULD-REPLACE"
         else
-          remove_path "$dst"
-          if [ "$MODE" = "link" ]; then link_skill "$src" "$dst"; else copy_skill "$src" "$dst"; fi
-          status="REPLACED"; updated=$((updated+1))
+          if remove_path "$dst" && install_one "$src" "$dst"; then status="REPLACED"
+          else status="FAILED (install)"; fi
         fi
       else
-        status="SKIPPED (unmanaged; use --force)"; skipped=$((skipped+1))
+        status="SKIPPED (unmanaged; use --force)"
       fi
     else
       if [ "$DRY_RUN" -eq 1 ]; then status="WOULD-INSTALL"
-      else
-        if [ "$MODE" = "link" ]; then link_skill "$src" "$dst"; else copy_skill "$src" "$dst"; fi
-        status="INSTALLED"; installed=$((installed+1))
-      fi
+      elif install_one "$src" "$dst"; then status="INSTALLED"
+      else status="FAILED (install)"; fi
     fi
 
-    if [ "$DRY_RUN" -eq 0 ] && [ "$UNINSTALL" -eq 0 ] && [ "${status#SKIPPED}" = "$status" ]; then
-      if ! verify_skill "$dst" "$name"; then status="FAILED (verify)"; failed=$((failed+1)); fi
+    if [ "$DRY_RUN" -eq 0 ] && [ "$UNINSTALL" -eq 0 ]; then
+      case "$status" in
+        SKIPPED*|FAILED*) ;;
+        *) verify_skill "$dst" "$name" || status="FAILED (verify)" ;;
+      esac
+    fi
+    if [ "$DRY_RUN" -eq 0 ]; then
+      case "$status" in
+        INSTALLED) installed=$((installed+1)) ;;
+        UPDATED|REPLACED) updated=$((updated+1)) ;;
+        UP-TO-DATE) uptodate=$((uptodate+1)) ;;
+        REMOVED) removed=$((removed+1)) ;;
+        SKIPPED*) skipped=$((skipped+1)) ;;
+        FAILED*) failed=$((failed+1)) ;;
+      esac
     fi
     rows="$rows$name|$dest|$MODE|$status
 "
