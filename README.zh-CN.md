@@ -85,11 +85,10 @@ session-wrap ──findings──► research-note-wrap
 如果想请我喝杯咖啡：
 
 <p align="center">
-  <img src="docs/sponsor/wechat.png" width="200" alt="微信打赏码（docs/sponsor/wechat.png）">
-  <img src="docs/sponsor/alipay.png" width="200" alt="支付宝打赏码（docs/sponsor/alipay.png）">
+  <img src="docs/sponsor/alipay.png" width="200" alt="支付宝打赏码">
 </p>
 
-<p align="center"><sub>微信 · 支付宝 —— 扫码请我喝杯咖啡，谢谢！</sub></p>
+<p align="center"><sub>支付宝 —— 扫码请我喝杯咖啡，谢谢！</sub></p>
 
 ## License
 

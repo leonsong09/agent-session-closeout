@@ -4,8 +4,8 @@ Place the reward QR images here (the READMEs, and any future in-app sponsor page
 
 | File | Purpose |
 |---|---|
-| `wechat.png` | WeChat reward QR |
-| `alipay.png` | Alipay reward QR |
+| `alipay.png` | Alipay reward QR (bundled: 756×756, 48 px white quiet zone) |
+| `wechat.png` | WeChat reward QR (optional, not provided yet) |
 
 ## Requirements
 

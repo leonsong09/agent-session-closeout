@@ -85,11 +85,10 @@ If these skills save you time, the best support is free:
 Still want to say thanks with coffee?
 
 <p align="center">
-  <img src="docs/sponsor/wechat.png" width="200" alt="WeChat sponsor QR code (docs/sponsor/wechat.png)">
-  <img src="docs/sponsor/alipay.png" width="200" alt="Alipay sponsor QR code (docs/sponsor/alipay.png)">
+  <img src="docs/sponsor/alipay.png" width="200" alt="Alipay sponsor QR code">
 </p>
 
-<p align="center"><sub>WeChat · Alipay — scan to buy me a coffee. Thank you!</sub></p>
+<p align="center"><sub>Alipay — scan to buy me a coffee. Thank you!</sub></p>
 
 ## License
 
