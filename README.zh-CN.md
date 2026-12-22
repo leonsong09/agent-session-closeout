@@ -68,7 +68,7 @@ session-wrap ──findings──► research-note-wrap
 ## 进阶
 
 - **安装参数** —— `--target`、`--copy`/`--link`、`--skills`、`--dry-run`、`--force`、`--uninstall`；退出码 `0`/`1`/`2`/`3`。完整表格与示例见 [参考文档](docs/reference/advanced.md#installer-options)（英文）。
-- **DSH 插件（可选）** —— 面向 DSH 0.3+ 的 npm 薄包装，含 3 个只读工具与懒加载 SkillProvider：[`packages/dsh-plugin`](packages/dsh-plugin)。
+- **DSH 插件（可选）** —— 面向 DSH 0.3.x 的 npm 薄包装，含 3 个只读工具与懒加载 SkillProvider：[`packages/dsh-plugin`](packages/dsh-plugin)。
 - **worktree 扫描器** —— 标准库 Python、只读；`--scope repo|all`；产物写入 `~/.codex/closeout/<date>/`。用法与输入见 [参考文档](docs/reference/advanced.md#worktree-scanner)（英文）。
 - **环境要求** —— 能加载 `SKILL.md` 的 agent；bash 3.2+ 或 PowerShell 5.1+；扫描器需要 Python 3.9+（无第三方依赖）。
 - **测试** —— `python tests/test_install.py`（沙箱运行，不碰你的真实用户目录）。

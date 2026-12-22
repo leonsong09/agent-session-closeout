@@ -1,6 +1,6 @@
 # Sponsor images
 
-Place the reward QR images here (the READMEs and the GUI expect these exact paths):
+Place the reward QR images here (the READMEs, and any future in-app sponsor pages, expect these exact paths):
 
 | File | Purpose |
 |---|---|

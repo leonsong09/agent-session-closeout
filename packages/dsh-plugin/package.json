@@ -61,5 +61,5 @@
     "url": "git+https://github.com/leonsong09/agent-session-closeout.git",
     "directory": "packages/dsh-plugin"
   },
-  "homepage": "https://github.com/leonsong09/agent-session-closeout#dsh-deepseek-harness-plugin"
+  "homepage": "https://github.com/leonsong09/agent-session-closeout/blob/main/docs/reference/advanced.md#dsh-deepseek-harness-plugin"
 }

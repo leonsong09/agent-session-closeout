@@ -68,7 +68,7 @@ session-wrap ──findings──► research-note-wrap
 ## Advanced
 
 - **Installer options** — `--target`, `--copy`/`--link`, `--skills`, `--dry-run`, `--force`, `--uninstall`; exit codes `0`/`1`/`2`/`3`. Full table and examples → [reference](docs/reference/advanced.md#installer-options).
-- **DSH plugin (optional)** — thin npm wrapper for DSH 0.3+ with three read-only tools and a lazy SkillProvider: [`packages/dsh-plugin`](packages/dsh-plugin).
+- **DSH plugin (optional)** — thin npm wrapper for DSH 0.3.x with three read-only tools and a lazy SkillProvider: [`packages/dsh-plugin`](packages/dsh-plugin).
 - **Worktree scanner** — stdlib Python, read-only; `--scope repo|all`; artifact under `~/.codex/closeout/<date>/`. Usage and inputs → [reference](docs/reference/advanced.md#worktree-scanner).
 - **Requirements** — an agent that loads `SKILL.md`; bash 3.2+ or PowerShell 5.1+; Python 3.9+ for the scanner (no third-party packages).
 - **Tests** — `python tests/test_install.py` (sandboxed, never touches your real profile).

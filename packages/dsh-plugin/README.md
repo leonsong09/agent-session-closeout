@@ -2,10 +2,10 @@
 
 # agent-session-closeout-dsh
 
-**给 [Agent Session Closeout & Handoff](https://github.com/leonsong09/agent-session-closeout) 技能套件的 DSH（DeepSeek Harness）0.3+ 薄包装**：3 个只读工具 + 懒加载 SkillProvider，不把技能正文塞进提示词。
+**给 [Agent Session Closeout & Handoff](https://github.com/leonsong09/agent-session-closeout) 技能套件的 DSH（DeepSeek Harness）0.3.x 薄包装**：3 个只读工具 + 懒加载 SkillProvider，不把技能正文塞进提示词。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/leonsong09/agent-session-closeout/blob/main/LICENSE)
-![DSH](https://img.shields.io/badge/DSH-0.3%2B-111827.svg)
+![DSH](https://img.shields.io/badge/DSH-0.3.x-111827.svg)
 
 主产品仍是根仓的五个 `SKILL.md`；本 npm 包只增加一层很小的 DSH 接口。
 
@@ -17,6 +17,8 @@ pnpm install --ignore-workspace
 pnpm pack
 dsh plugin --profile desktop add ./agent-session-closeout-dsh-0.1.0.tgz
 ```
+
+要求：DSH 0.3.x（`engines` 要求 Node 20+）。
 
 然后在该 profile 的 `package.json` 里把 `agent-session-closeout-dsh` 加入 `dsh.profile.bundles`（或在 DSH UI 中启用），重启 DSH。想先验证、不碰桌面配置，可新建一个 scratch profile：
 
@@ -45,13 +47,15 @@ dsh --profile asc-p1-smoke --dump-config
 | `codexHome` | `""` | 覆盖 `CODEX_HOME`（会话与收尾产物目录） |
 | `timeoutMs` | `30000` | 扫描子进程超时（1000–120000） |
 
-其余 `maxOutputBytes`（262144）、`allowedOutputRoots`（`[]`）见包内 `cordis.patch.yml` 注释。
+其余键：`maxOutputBytes`（默认 262144，扫描输出缓冲上限，16384–2097152）、`allowedOutputRoots`（默认 `[]`，额外允许写入产物的绝对路径白名单）。
 
 ## 开发与回滚
 
 ```bash
-node scripts/sync-skills.mjs --check
+# 在 packages/dsh-plugin 目录下；skills/ 与 LICENSE 是 gitignore 的生成镜像
+node scripts/sync-skills.mjs
 node --test test/*.test.mjs
+node scripts/sync-skills.mjs --check
 ```
 
 回滚：退出 DSH Desktop，恢复 `$DSH_HOME/profiles/desktop/package.json` 备份（或从 `dependencies` 与 `dsh.profile.bundles` 移除本包），再执行 `dsh plugin --profile desktop remove agent-session-closeout-dsh`。

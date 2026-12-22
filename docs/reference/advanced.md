@@ -36,7 +36,7 @@ Full details for [Agent Session Closeout & Handoff](../../README.md): installer 
 
 ## DSH (DeepSeek Harness) plugin
 
-The skill kit is the main product. For DSH 0.3+ there is an optional thin npm wrapper at
+The skill kit is the main product. For DSH 0.3.x there is an optional thin npm wrapper at
 [`packages/dsh-plugin`](../../packages/dsh-plugin): it exposes three **read-only** tools
 (`worktree_closeout_scan`, `closeout_skills_list`, `closeout_skill_read`) and lazily serves the five bundled
 skills through DSH's SkillProvider, without injecting skill text into prompts.
@@ -52,7 +52,8 @@ Then add `agent-session-closeout-dsh` to `dsh.profile.bundles` in
 `~/.dsh/profiles/desktop/package.json` (or enable it in the DSH UI) and restart DSH. The package also ships a
 DSH Standard v0.15 manifest (`dsh-plugin.json`, `facets.host`, `catalogs/closeout-tools.json`) plus a Cordis
 bundle patch (`cordis.patch.yml`). See [`packages/dsh-plugin/README.md`](../../packages/dsh-plugin/README.md) for
-configuration, tool schemas, security boundaries and verification steps.
+configuration, tool summary, security boundaries and smoke verification (full tool schemas live in
+`catalogs/closeout-tools.json`).
 
 ## Worktree scanner
 
@@ -65,7 +66,7 @@ python -X utf8 ~/.codex/skills/worktree-closeout/scripts/scan_closeout.py \
 
 - `--scope repo` scans the given repository; `--scope all` scans every repository touched by that day's sessions.
 - Inputs: git state (`worktree list`, branch tracking, dirty files), plus Codex session transcripts under `${CODEX_HOME:-~/.codex}/sessions/<YYYY>/<MM>/<DD>`.
-- Output: a Markdown artifact at `${CODEX_HOME:-~/.codex}/closeout/<date>/<scope>-worktree-closeout.md`, classified into `safe_prune`, `ready_to_merge`, `blocked`, and `orphaned`, with a recommended order and prompt blocks.
+- Output: a Markdown artifact at `${CODEX_HOME:-~/.codex}/closeout/<date>/<repo-or-all-repos>-worktree-closeout.md`, classified into `safe_prune`, `ready_to_merge`, `blocked`, and `orphaned`, with a recommended order and prompt blocks.
 - It prefers `$CODEX_HOME` if set, otherwise `~/.codex`.
 
 ## Requirements
@@ -73,6 +74,7 @@ python -X utf8 ~/.codex/skills/worktree-closeout/scripts/scan_closeout.py \
 - An agent that loads `SKILL.md` skills (Codex, Claude Code, …).
 - `install.sh`: bash 3.2+ (`install.ps1`: Windows PowerShell 5.1+ or PowerShell 7+).
 - Python 3.9+ for the `worktree-closeout` scanner. No third-party packages.
+- Optional DSH plugin: DSH 0.3.x with Node 20+.
 - Optional, only to regenerate the demo GIF: Pillow (`python scripts/generate_demo_gif.py`).
 
 ## Repository layout
@@ -89,7 +91,8 @@ python -X utf8 ~/.codex/skills/worktree-closeout/scripts/scan_closeout.py \
 ├── docs/reference/advanced.md  # this file
 ├── docs/sponsor/               # optional reward QR images
 ├── LICENSE
-└── README.md
+├── README.md
+└── README.zh-CN.md
 ```
 
 ## Tests

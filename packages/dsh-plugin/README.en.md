@@ -2,10 +2,10 @@
 
 # agent-session-closeout-dsh
 
-**A thin DSH (DeepSeek Harness) 0.3+ wrapper for the [Agent Session Closeout & Handoff](https://github.com/leonsong09/agent-session-closeout) skill kit** — three read-only tools plus a lazy SkillProvider, with no skill text injected into prompts.
+**A thin DSH (DeepSeek Harness) 0.3.x wrapper for the [Agent Session Closeout & Handoff](https://github.com/leonsong09/agent-session-closeout) skill kit** — three read-only tools plus a lazy SkillProvider, with no skill text injected into prompts.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/leonsong09/agent-session-closeout/blob/main/LICENSE)
-![DSH](https://img.shields.io/badge/DSH-0.3%2B-111827.svg)
+![DSH](https://img.shields.io/badge/DSH-0.3.x-111827.svg)
 
 The skill kit in the root repository stays the main product. This npm package only adds a small DSH surface on top of it.
 
@@ -17,6 +17,8 @@ pnpm install --ignore-workspace
 pnpm pack
 dsh plugin --profile desktop add ./agent-session-closeout-dsh-0.1.0.tgz
 ```
+
+Requirements: DSH 0.3.x (Node 20+ per `engines`).
 
 Then add `agent-session-closeout-dsh` to `dsh.profile.bundles` in that profile's `package.json` (or enable it in the DSH UI) and restart DSH. To verify without touching the desktop profile, use a scratch profile:
 
@@ -45,13 +47,15 @@ No merge, branch deletion, worktree removal, push or PR creation is exposed. Ski
 | `codexHome` | `""` | Overrides `CODEX_HOME` for sessions and the closeout artifact directory |
 | `timeoutMs` | `30000` | Scanner subprocess timeout (1000–120000) |
 
-The remaining `maxOutputBytes` (262144) and `allowedOutputRoots` (`[]`) are documented in the bundled `cordis.patch.yml`.
+Other keys: `maxOutputBytes` (default 262144, scanner output buffer cap, 16384–2097152) and `allowedOutputRoots` (default `[]`, extra absolute-path allowlist for artifact output).
 
 ## Development and rollback
 
 ```bash
-node scripts/sync-skills.mjs --check
+# run inside packages/dsh-plugin; skills/ and LICENSE are gitignored generated mirrors
+node scripts/sync-skills.mjs
 node --test test/*.test.mjs
+node scripts/sync-skills.mjs --check
 ```
 
 Rollback: quit DSH Desktop, restore your backup of `$DSH_HOME/profiles/desktop/package.json` (or remove `agent-session-closeout-dsh` from `dependencies` and `dsh.profile.bundles`), then run `dsh plugin --profile desktop remove agent-session-closeout-dsh`.
