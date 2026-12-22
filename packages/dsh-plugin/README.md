@@ -1,10 +1,15 @@
+[English](https://github.com/leonsong09/agent-session-closeout/blob/main/packages/dsh-plugin/README.en.md) | 简体中文
+
 # agent-session-closeout-dsh
 
-Thin **DSH (DeepSeek Harness) 0.3+** plugin wrapper for the [Agent Session Closeout & Handoff](../../README.md) skill kit.
+**给 [Agent Session Closeout & Handoff](https://github.com/leonsong09/agent-session-closeout) 技能套件的 DSH（DeepSeek Harness）0.3+ 薄包装**：3 个只读工具 + 懒加载 SkillProvider，不把技能正文塞进提示词。
 
-The universal skill kit in `../../skills/` stays the main product. This npm package only adds a small DSH surface: three read-only tools, a lazy SkillProvider for the five bundled skills (no skill text is injected into prompts), and a DSH Standard v0.15 manifest (`dsh-plugin.json`) plus Cordis bundle patch (`cordis.patch.yml`).
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/leonsong09/agent-session-closeout/blob/main/LICENSE)
+![DSH](https://img.shields.io/badge/DSH-0.3%2B-111827.svg)
 
-## Quick start
+主产品仍是根仓的五个 `SKILL.md`；本 npm 包只增加一层很小的 DSH 接口。
+
+## 安装
 
 ```bash
 cd packages/dsh-plugin
@@ -13,73 +18,61 @@ pnpm pack
 dsh plugin --profile desktop add ./agent-session-closeout-dsh-0.1.0.tgz
 ```
 
-The `add` command forwards to `pnpm` in `~/.dsh/profiles/desktop`. Then add
-`agent-session-closeout-dsh` to `dsh.profile.bundles` in that profile's `package.json` (or enable it in the DSH UI)
-and restart DSH.
-
-To verify without touching the desktop profile, use a scratch CLI profile:
+然后在该 profile 的 `package.json` 里把 `agent-session-closeout-dsh` 加入 `dsh.profile.bundles`（或在 DSH UI 中启用），重启 DSH。想先验证、不碰桌面配置，可新建一个 scratch profile：
 
 ```bash
 dsh plugin --profile asc-p1-smoke add <tgz>
-# add "agent-session-closeout-dsh" to dsh.profile.bundles in profiles/asc-p1-smoke/package.json
 dsh --profile asc-p1-smoke --dump-config
 ```
 
-## Configuration (`cordis.patch.yml`)
+## 三个只读工具
 
-| Key | Default | Meaning |
+| 工具 | 作用 | 安全边界 |
 |---|---|---|
-| `enabled` | `true` | Master switch; `false` registers nothing |
-| `registerSkills` | `true` | Attach the lazy SkillProvider to DSH's `skills` registry (soft `ctx.inject`, never blocks tools) |
-| `pythonPath` | `""` | Explicit Python 3.9+ executable; otherwise `CLOSEOUT_PYTHON`, `DSH_PYTHON`, `python3`, `python` |
-| `codexHome` | `""` | Overrides `CODEX_HOME` for sessions and the closeout artifact directory |
-| `timeoutMs` | `30000` | Scanner subprocess timeout (1000–120000) |
-| `maxOutputBytes` | `262144` | Scanner stdout buffer cap (16384–2097152) |
-| `allowedOutputRoots` | `[]` | Extra absolute directories allowed for the optional `output` argument |
+| `worktree_closeout_scan` | 跑内置 Python 扫描器，返回产物路径、frontmatter 摘要、受限 stdout 与可选 Markdown 预览 | 数组参数调用 git/Python，不经 shell；必须是 git worktree；`output` 仅限 `~/.codex/closeout`、系统临时目录或 `allowedOutputRoots`；预览上限 32 KiB |
+| `closeout_skills_list` | 列出 5 个内置技能的元数据 | 永不返回技能正文 |
+| `closeout_skill_read` | 按需读取一个 `SKILL.md`（可附资源清单） | 仅白名单技能名；realpath 包含校验；严格 UTF-8；上限 64 KiB |
 
-## Tools (read-only)
+不暴露合并、删分支、删 worktree、push 或建 PR；技能只在被读取时加载。
 
-| Tool | What it does | Safety |
+## 配置（`cordis.patch.yml`）
+
+| 键 | 默认 | 含义 |
 |---|---|---|
-| `worktree_closeout_scan` | Runs the bundled `worktree-closeout` Python scanner for one local date (`scope: repo\|all`); returns artifact path, frontmatter summary, bounded stdout and optional Markdown preview | `git`/Python subprocess with array args (no shell); repo must be a git work tree; `output` must stay inside `~/.codex/closeout`, the OS temp dir or `allowedOutputRoots`; preview capped at 32 KiB |
-| `closeout_skills_list` | Lists the 5 bundled skills with metadata only (name, description, entry path, asset flags) | Never returns skill bodies |
-| `closeout_skill_read` | Reads one bundled `SKILL.md` on demand (plus optional asset list) | Allowlisted skill names only; realpath containment; strict UTF-8; 64 KiB cap |
+| `enabled` | `true` | 总开关；`false` 时不注册任何东西 |
+| `registerSkills` | `true` | 把懒加载 SkillProvider 挂到 DSH 的 `skills` 注册表（软 `ctx.inject`，不阻塞工具） |
+| `pythonPath` | `""` | 指定 Python 3.9+；否则依次尝试 `CLOSEOUT_PYTHON`、`DSH_PYTHON`、`python3`、`python` |
+| `codexHome` | `""` | 覆盖 `CODEX_HOME`（会话与收尾产物目录） |
+| `timeoutMs` | `30000` | 扫描子进程超时（1000–120000） |
 
-No merge, branch deletion, worktree removal, push or PR creation is exposed.
+其余 `maxOutputBytes`（262144）、`allowedOutputRoots`（`[]`）见包内 `cordis.patch.yml` 注释。
 
-## Skills
-
-- DSH Cordis entry (`lib/index.js`, `main`): registers tools through `ctx.tools.register`; attaches the SkillProvider
-  softly via `ctx.inject(["skills"], ...)` when `registerSkills` is true.
-- DSH Standard host facet (`lib/facet.js`, `facets.host.entry`): publishes the 3 Tool handlers through
-  `extensions.publish` and the 5 Skill extensions (null publication marker) when the skills contract is agreed.
-- Optional manual CLI (never automatic): `npx agent-session-closeout-dsh-skills --copy` (or `--link`, `--dry-run`,
-  `--uninstall`) mirrors the 5 skills into `$DSH_HOME/skills` (`~/.dsh/skills`).
-
-## Layout and development
-
-```text
-packages/dsh-plugin/
-├── package.json, cordis.patch.yml, dsh-plugin.json
-├── catalogs/closeout-tools.json   # single source for tool names/schemas/descriptions
-├── lib/{index,facet,config,paths,catalog,skills,provider,scanner,tools}.js
-├── scripts/sync-skills.mjs        # mirrors ../../skills + ../../LICENSE into the package
-├── bin/sync-dsh-skills.mjs
-├── test/*.test.mjs                # node:test, no external test deps
-└── skills/, LICENSE               # generated, gitignored, mirrored at pretest/prepack
-```
+## 开发与回滚
 
 ```bash
 node scripts/sync-skills.mjs --check
-node --test test/manifest.test.mjs test/catalog.test.mjs test/skills-sync.test.mjs test/facet.test.mjs test/scanner-tools.test.mjs
-pnpm pack
+node --test test/*.test.mjs
 ```
 
-Tarball contents: `lib/`, `catalogs/`, `bin/`, `skills/`, `cordis.patch.yml`, `dsh-plugin.json`, `README.md`, `LICENSE`.
-Tests, scripts and temporary artifacts are excluded via `package.json#files`.
+回滚：退出 DSH Desktop，恢复 `$DSH_HOME/profiles/desktop/package.json` 备份（或从 `dependencies` 与 `dsh.profile.bundles` 移除本包），再执行 `dsh plugin --profile desktop remove agent-session-closeout-dsh`。
 
-## Rollback
+## 支持项目 / Support
 
-Quit DSH Desktop, restore `$DSH_HOME/profiles/desktop/package.json` from your backup (or remove
-`agent-session-closeout-dsh` from `dependencies` and `dsh.profile.bundles`), then run
-`dsh plugin --profile desktop remove agent-session-closeout-dsh`.
+如果这个插件省了你的时间，最好的支持都是免费的：
+
+- **给仓库点个 Star** —— <https://github.com/leonsong09/agent-session-closeout>
+- **提 Issue** —— <https://github.com/leonsong09/agent-session-closeout/issues>
+- 把它转给同样在用 DSH 的人。
+
+想请我喝杯咖啡：
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/leonsong09/agent-session-closeout/main/docs/sponsor/wechat.png" width="200" alt="微信打赏码（docs/sponsor/wechat.png）">
+  <img src="https://raw.githubusercontent.com/leonsong09/agent-session-closeout/main/docs/sponsor/alipay.png" width="200" alt="支付宝打赏码（docs/sponsor/alipay.png）">
+</p>
+
+<p align="center"><sub>微信 · 支付宝 —— 扫码请我喝杯咖啡，谢谢！</sub></p>
+
+## License
+
+MIT © leonsong09. 见 [LICENSE](https://github.com/leonsong09/agent-session-closeout/blob/main/LICENSE)。
